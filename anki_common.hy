@@ -58,8 +58,9 @@
   (when (!= table.columns expected)
     (raise (ValueError f"{table.path}: expected {(', '.join expected)} columns"))))
 
-(defn build-package [paths output handler-for namespace]
-  "Build OUTPUT from project-root-relative TSV PATHS using HANDLER-FOR."
+(defn build-package [paths output handler-for namespace export-root]
+  "Build OUTPUT from TSV PATHS; EXPORT-ROOT prefixes the deck path while
+  underscores in path components become spaces."
   (let [root (.resolve (Path.cwd))
         seen (set)
         decks []]
@@ -75,7 +76,10 @@
         (raise (ValueError f"{path}: duplicate input")))
       (.add seen path)
       (let [deck-path (.relative_to path (Path "build"))
-            name (.join "::" (getattr (.with_suffix deck-path "") "parts"))
+            parts (getattr (.with_suffix deck-path "") "parts")
+            name (.join "::" (+ [export-root]
+                                (lfor part parts
+                                  (.replace part "_" " "))))
             handler (handler-for deck-path)
             table (TSV path)
             current-deck (genanki.Deck (stable-id namespace "deck" name) name)]
@@ -98,7 +102,7 @@
     [(sum (gfor current-deck decks (len current-deck.notes)))
      (len decks)]))
 
-(defn run-cli [handler-for namespace]
+(defn run-cli [handler-for namespace export-root]
   "Parse build arguments and call BUILD-PACKAGE with deck-specific settings."
   (let [parser (argparse.ArgumentParser
                  :description "Build an Anki package from project-relative TSV files under build/.")]
@@ -106,7 +110,7 @@
     (.add_argument parser "files" :nargs "+" :type Path)
     (setv args (.parse_args parser))
     (try
-      (let [[cards decks] (build-package args.files args.output handler-for namespace)]
+      (let [[cards decks] (build-package args.files args.output handler-for namespace export-root)]
         (print f"Wrote {args.output} ({cards} cards in {decks} decks)"))
       (except [error [ValueError OSError]]
         (.error parser (str error))))))

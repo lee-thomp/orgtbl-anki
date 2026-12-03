@@ -1,13 +1,11 @@
-# Included from a deck repository's Makefile. The including file supplies
-# output, tsvs, source_dirs, and styles. The deck-specific module is deck.hy.
+# Included from a deck repository's Makefile to export Org tables and compile
+# the shared Anki module. Package targets belong to the deck repository.
 anki_common_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 PYTHON ?= python3
 HY2PY ?= hy2py
+source_root ?= .
 
-.PHONY: all
-all: $(output)
-
-build/%.tsv: %.orgtbl $(anki_common_dir)org-table-anki.el
+build/%.tsv: $(source_root)/%.orgtbl $(anki_common_dir)org-table-anki.el
 	mkdir -p "$$(dirname -- "$@")"
 	emacs --batch --load "$(anki_common_dir)org-table-anki.el" \
 	  --eval "(anki-table-export-tsv \"$<\" \"$@\")"
@@ -16,10 +14,3 @@ build/%.tsv: %.orgtbl $(anki_common_dir)org-table-anki.el
 build/anki_common.py: $(anki_common_dir)anki_common.hy
 	mkdir -p $(@D)
 	$(HY2PY) --output "$@" "$<"
-
-build/deck.py: deck.hy
-	mkdir -p $(@D)
-	$(HY2PY) --output "$@" "$<"
-
-$(output): $(tsvs) $(source_dirs) build/deck.py build/anki_common.py $(styles)
-	$(PYTHON) build/deck.py -o "$@" $(tsvs)
