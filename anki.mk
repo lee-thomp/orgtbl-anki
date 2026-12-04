@@ -7,7 +7,7 @@ source_root ?= .
 
 build/%.tsv: $(source_root)/%.orgtbl $(anki_common_dir)org-table-anki.el
 	mkdir -p "$$(dirname -- "$@")"
-	emacs --batch --load "$(anki_common_dir)org-table-anki.el" \
+	emacs -Q --batch --load "$(anki_common_dir)org-table-anki.el" \
 	  --eval "(anki-table-export-tsv \"$<\" \"$@\")"
 
 # Hy 1.3.1's file runner fails with Python 3.12.3; hy2py avoids that path.
